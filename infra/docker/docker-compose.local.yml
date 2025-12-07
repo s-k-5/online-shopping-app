@@ -1,0 +1,211 @@
+name: shopping-app
+
+services:
+
+  # Product Service MongoDB Configs
+  product_mongodb:
+    image: mongo:7.0.5
+    container_name: product_mongodb
+    restart: always
+    ports:
+      - "27017:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: root
+      MONGO_INITDB_ROOT_PASSWORD: root
+      MONGO_INITDB_DATABASE: product-service
+    volumes:
+      - ./dbdata/docker/mongodb/product/data:/data/db
+    networks:
+      - shopping-network
+
+  # Order Service MySQL Configs:
+  order_mysql:
+    image: mysql:8.3.0
+    container_name: order_mysql
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: mysql
+      MYSQL_DATABASE: order_db
+    ports:
+      - "3316:3306"
+    volumes:
+      - ./dbdata/docker/mysql/order/data:/var/lib/mysql
+      - ./docker/mysql/order_init.sql:/docker-entrypoint-initdb.d/order_init.sql
+    networks:
+      - shopping-network
+
+  # Inventory Service MySQL DB Configs:
+  inventory_mysql:
+    image: mysql:8.3.0
+    container_name: inventory_mysql
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: mysql
+      MYSQL_DATABASE: inventory_db
+    ports:
+      - "3317:3306"
+    volumes:
+      - ./dbdata/docker/mysql/inventory/data:/var/lib/mysql
+      - ./docker/mysql/inventory_init.sql:/docker-entrypoint-initdb.d/inventory_init.sql
+    networks:
+      - shopping-network
+
+  # API Gateway: KeyCloak MySQL DB Configs:
+  keycloak_mysql:
+    image: mysql:8.3.0
+    container_name: keycloak_mysql
+    restart: always
+    volumes:
+      - ./dbdata/docker/mysql/keycloak/data:/var/lib/mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: keycloak
+      MYSQL_USER: keycloak
+      MYSQL_PASSWORD: password
+    networks:
+      - shopping-network
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.0.7
+    container_name: keycloak
+    restart: always
+    environment:
+#      KC_DB: mysql
+#      KC_DB_URL: jdbc:mysql://keycloak_mysql:3306/keycloak
+#      KC_DB_USERNAME: keycloak
+#      KC_DB_PASSWORD: password
+      KEYCLOAK_ADMIN: admin
+      KEYCLOAK_ADMIN_PASSWORD: admin
+    command: "start-dev"
+    ports:
+      - "8090:8080"
+    depends_on:
+      - keycloak_mysql
+    networks:
+      - shopping-network
+
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.5.0
+    hostname: zookeeper
+    container_name: zookeeper
+    restart: always
+    ports:
+      - "2181:2181"
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+    networks:
+      - shopping-network
+
+  broker:
+    image: confluentinc/cp-kafka:7.5.0
+    container_name: broker
+    restart: always
+    ports:
+      - "9092:9092"
+      - "29092:29092"
+    depends_on:
+      - zookeeper
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: 'zookeeper:2181'
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://broker:29092,PLAINTEXT_HOST://localhost:9092
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+    networks:
+      - shopping-network
+
+  schema-registry:
+    image: confluentinc/cp-schema-registry:7.5.0
+    hostname: schema-registry
+    container_name: schema-registry
+    restart: always
+    depends_on:
+      - broker
+    ports:
+      - "8085:8081"
+    environment:
+      SCHEMA_REGISTRY_HOST_NAME: schema-registry
+      SCHEMA_REGISTRY_KAFKASTORE_BOOTSTRAP_SERVERS: 'broker:29092'
+      SCHEMA_REGISTRY_LISTENERS: http://schema-registry:8081
+    networks:
+      - shopping-network
+
+  kafka-ui:
+    image: provectuslabs/kafka-ui:latest
+    container_name: kafka-ui
+    restart: always
+    ports:
+      - "9000:8080"
+    depends_on:
+      - broker
+      - schema-registry
+    environment:
+      KAFKA_CLUSTERS_NAME: local
+      KAFKA_CLUSTERS_BOOTSTRAPSERVERS: broker:29092
+      KAFKA_CLUSTERS_SCHEMAREGISTRY: http://schema-registry:8081
+      DYNAMIC_CONFIG_ENABLED: 'true'
+    networks:
+      - shopping-network
+
+  loki:
+    image: grafana/loki:2.9.2   # stable tag recommended instead of `main`
+    container_name: loki
+    restart: always
+    command: [ "-config.file=/etc/loki/loki-config.yml" ]
+    volumes:
+      - ./docker/loki/loki-config.yml:/etc/loki/loki-config.yml:ro
+    ports:
+      - "3100:3100"
+    networks:
+      - shopping-network
+
+
+  # Prometheus Configs:
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: prometheus_latest
+    restart: always
+    command:
+      - --enable-feature=exemplar-storage
+      - --config.file=/etc/prometheus/prometheus.yml
+    volumes:
+      - ./docker/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - "9090:9090"
+    networks:
+      - shopping-network
+
+  tempo:
+    image: grafana/tempo:latest
+    container_name: tempo_latest
+    restart: always
+    command: [ "-config.file=/etc/tempo.yml", "-server.http-listen-port=3200" ]
+    volumes:
+      - ./docker/tempo/tempo.yml:/etc/tempo.yml:ro
+      - ./data/tempo:/tmp/tempo
+    ports:
+      - "3200:3200"  # Tempo
+      - "9411:9411" # zipkin
+    networks:
+      - shopping-network
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: grafana_latest
+    restart: always
+    volumes:
+      - ./docker/grafana:/etc/grafana/provisioning/datasources:ro
+    environment:
+      - GF_AUTH_ANONYMOUS_ENABLED=true
+      - GF_AUTH_ANONYMOUS_ORG_ROLE=Admin
+      - GF_AUTH_DISABLE_LOGIN_FORM=true
+    ports:
+      - "3000:3000"
+    networks:
+      - shopping-network
+
+
+networks:
+  shopping-network:
+    driver: bridge

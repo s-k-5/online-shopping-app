@@ -1,0 +1,19 @@
+#server:
+#  port: 8080
+#  forward-headers-strategy: FRAMEWORK
+#
+#spring:
+#  application:
+#    name: api-gateway
+#
+##  profiles:
+##    active: local
+#
+#    # Spring Cloud Config Client
+#  config:
+#    import: "optional:configserver:http://localhost:8888"
+#
+## Minimal local fallback (optional)
+#logging:
+#  level:
+#    root: INFO

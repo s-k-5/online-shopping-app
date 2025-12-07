@@ -1,0 +1,115 @@
+#server:
+#  port: 8080
+#  forward-headers-strategy: FRAMEWORK
+
+#spring:
+#  application:
+#    name: api-gateway
+#  main:
+#    web-application-type: reactive
+#
+#
+#  security:
+#    oauth2:
+#      resourceserver:
+#        jwt:
+#          issuer-uri: http://localhost:8090/realms/spring-microservices-security-realm
+
+# Logging:
+logging:
+  level:
+    root: INFO
+    org.springframework: WARN
+    org.apache: WARN
+    com.sk.api_gateway: INFO
+
+# Documentation:
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    config-url: /swagger-config
+    disable-swagger-default-url: true
+    use-root-path: true
+    urls:
+      - name: Product Service
+        url: /aggregate/product-service/v3/api-docs
+      - name: Order Service
+        url: /aggregate/order-service/v3/api-docs
+      - name: Inventory Service
+        url: /aggregate/inventory-service/v3/api-docs
+  api-docs:
+    enabled: true
+    path: /api-docs
+
+
+# services url:
+product:
+  service:
+    url: http://localhost:8081
+order:
+  service:
+    url: http://localhost:8082
+inventory:
+  service:
+    url: http://localhost:8083
+
+# Configurations Related to Resiliency Patterns:
+
+# 1. Actuator Endpoints:
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  metrics:
+    distribution:
+      percentiles-histogram:
+        http:
+          server:
+            requests: true
+  observations:
+    key-values:
+      application: api-gateway
+  tracing:
+    sampling:
+      probability: 1.0
+  health:
+    circuitbreakers:
+      enabled: true
+  endpoint:
+    health:
+      show-details: ALWAYS
+
+# 2. Resilience4J Default Properties:
+resilience4j:
+  circuitbreaker:
+    configs:
+      default:
+        register-health-indicator: true
+        sliding-window-type: COUNT_BASED
+        sliding-window-size: 10
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 5s
+        permitted-number-of-calls-in-half-open-state: 3
+        automatic-transition-from-open-to-half-open-enabled: true
+        minimum-number-of-calls: 5
+
+  # 3. Resilience4J Timeout Properties:
+  timelimiter:
+    configs:
+      default:
+        timeout-duration: 3s
+
+  # 4. Resilience4J Retry Properties:
+  retry:
+    configs:
+      default:
+        max-attempts: 3
+        wait-duration: 2s
+
+eureka:
+  client:
+    register-with-eureka: true
+    fetch-registry: true
+    service-url:
+      defaultZone: http://localhost:8761/eureka

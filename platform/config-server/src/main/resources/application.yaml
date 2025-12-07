@@ -1,0 +1,46 @@
+server:
+  port: 8888
+
+spring:
+  application:
+    name: config-server
+
+  profiles:
+    active: native # file-system based config, no git for now (resume project ke liye fine)
+
+  cloud:
+    config:
+      server:
+        native:
+          search-locations: file:../../../config-repo
+
+# Logging:
+logging:
+  level:
+    root: INFO
+    org.springframework: WARN
+    org.apache: WARN
+    com.sk.config_server: INFO
+
+
+# Actuator Endpoints:
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  metrics:
+    distribution:
+      percentiles-histogram:
+        http:
+          server:
+            requests: true
+  observations:
+    key-values:
+      application: api-gateway
+  tracing:
+    sampling:
+      probability: 1.0
+  endpoint:
+    health:
+      show-details: ALWAYS

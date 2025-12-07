@@ -1,0 +1,66 @@
+# Documentation:
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+  # Documentation(in JSON Format) path
+  api-docs:
+    path: /api-docs
+
+# 1. Actuator Endpoints:
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  metrics:
+    distribution:
+      percentiles-histogram:
+        http:
+          server:
+            requests: true
+  observations:
+    key-values:
+      application: api-gateway
+  tracing:
+    sampling:
+      probability: 1.0
+  health:
+    circuitbreakers:
+      enabled: true
+  endpoint:
+    health:
+      show-details: ALWAYS
+
+# Resilience4J Default Properties: here we are using instances and the name as product
+resilience4j:
+  circuitbreaker:
+    instances:
+      product:
+        register-health-indicator: true
+        sliding-window-type: COUNT_BASED
+        sliding-window-size: 10
+        failure-rate-threshold: 50
+        minimum-number-of-calls: 5
+        wait-duration-in-open-state: 10s
+        permitted-number-of-calls-in-half-open-state: 3
+        automatic-transition-from-open-to-half-open-enabled: true
+
+  # Resilience4J Timeout Properties:
+  timelimiter:
+    instances:
+      product:
+        timeout-duration: 3s
+
+  # Resilience4J Retry Properties:
+  retry:
+    instances:
+      product:
+        max-attempts: 3
+        wait-duration: 2s
+
+eureka:
+  client:
+    register-with-eureka: true
+    fetch-registry: true
+    service-url:
+      defaultZone: http://localhost:8761/eureka

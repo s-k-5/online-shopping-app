@@ -1,0 +1,18 @@
+db.products.find()
+show documents
+show documents;
+cls
+system cls
+use product_db
+show dbs
+db.products.drop();
+db.products.dropIndexes();
+db.products.find()
+db.products.findall()
+db.products.getIndexes();
+db.products.drop();
+db.products.dropIndexes();
+db.products.dropIdexes();
+cls
+use product_db
+show dbs

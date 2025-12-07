@@ -1,0 +1,39 @@
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.sandeep.shopping</groupId>
+        <artifactId>shopping-app</artifactId>
+        <version>1.0.0-SNAPSHOT</version>
+        <relativePath>../../pom.xml</relativePath>
+    </parent>
+
+    <artifactId>common-starter</artifactId>
+    <name>common-starter</name>
+    <description>Reusable Spring Boot configurations for all microservices</description>
+
+    <dependencies>
+        <!-- Required because this module provides Spring-based features -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter</artifactId>
+        </dependency>
+
+        <!-- Optional: Use Lombok for faster coding -->
+        <dependency>
+            <groupId>org.projectlombok</groupId>
+            <artifactId>lombok</artifactId>
+            <scope>provided</scope>
+        </dependency>
+
+        <!-- Connect to previous module -->
+        <dependency>
+            <groupId>com.sandeep.shopping</groupId>
+            <artifactId>common-models</artifactId>
+        </dependency>
+    </dependencies>
+
+</project>

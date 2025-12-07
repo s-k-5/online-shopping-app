@@ -1,0 +1,72 @@
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0
+                             http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>com.sandeep.shopping</groupId>
+    <artifactId>shopping-app</artifactId>
+    <version>1.0.0-SNAPSHOT</version>
+
+    <!-- IMPORTANT: ye parent project hai, app nahi -->
+    <packaging>pom</packaging>
+
+    <name>shopping-app-parent</name>
+    <description>Parent project for shopping microservices</description>
+
+    <properties>
+        <java.version>21</java.version>
+        <maven.compiler.source>21</maven.compiler.source>
+        <maven.compiler.target>21</maven.compiler.target>
+    </properties>
+
+    <modules>
+        <module>libs/common-models</module>
+        <module>libs/common-starter</module>
+        <module>services/product-service</module>
+        <module>services/order-service</module>
+        <module>services/inventory-service</module>
+        <module>services/api-gateway</module>
+        <module>services/notification-service</module>
+        <module>platform/config-server</module>
+        <module>platform/eureka-server</module>
+
+    </modules>
+
+    <dependencyManagement>
+        <dependencies>
+
+            <dependency>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-dependencies</artifactId>
+                <version>3.5.7</version> <!-- you can use latest stable -->
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+
+            <dependency>
+                <groupId>com.sandeep.shopping</groupId>
+                <artifactId>common-models</artifactId>
+                <version>1.0.0-SNAPSHOT</version>
+            </dependency>
+
+            <dependency>
+                <groupId>com.sandeep.shopping</groupId>
+                <artifactId>common-starter</artifactId>
+                <version>1.0.0-SNAPSHOT</version>
+            </dependency>
+
+        </dependencies>
+    </dependencyManagement>
+
+    <build>
+        <pluginManagement>
+            <plugins>
+                <plugin>
+                    <groupId>org.springframework.boot</groupId>
+                    <artifactId>spring-boot-maven-plugin</artifactId>
+                </plugin>
+            </plugins>
+        </pluginManagement>
+    </build>
+</project>
